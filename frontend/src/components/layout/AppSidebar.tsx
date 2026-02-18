@@ -1,0 +1,83 @@
+import { NavLink } from "react-router-dom"
+import { LayoutDashboard, BookOpen, Building2, Settings, ArrowLeftRight, BookText, BarChart3, LogOut } from "lucide-react"
+import {
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader,
+  SidebarFooter,
+} from "@/components/ui/sidebar"
+import { Button } from "@/components/ui/button"
+import { useLogout, useMe } from "@/features/auth/useAuth"
+
+const activeNavItems = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/coa", label: "Chart of Accounts", icon: BookOpen },
+  { href: "/bank-accounts", label: "Bank Accounts", icon: Building2 },
+  { href: "/settings", label: "Settings", icon: Settings },
+]
+
+const futureNavItems = [
+  { label: "Transaksi", icon: ArrowLeftRight },
+  { label: "Jurnal", icon: BookText },
+  { label: "Laporan", icon: BarChart3 },
+]
+
+export function AppSidebar() {
+  const logout = useLogout()
+  const { data: me } = useMe()
+
+  return (
+    <Sidebar collapsible="none" className="border-r w-56">
+      <SidebarHeader className="px-4 py-4 border-b">
+        <span className="font-semibold text-base text-gray-900">GassBooks</span>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {activeNavItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.href}
+                      className={({ isActive }) =>
+                        isActive ? "font-medium text-gray-900" : "text-gray-600"
+                      }
+                    >
+                      <item.icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+
+              {futureNavItems.map((item) => (
+                <SidebarMenuItem key={item.label}>
+                  <SidebarMenuButton disabled className="opacity-40 cursor-not-allowed">
+                    <item.icon className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter className="border-t px-4 py-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-gray-500 truncate max-w-[120px]">
+            {me?.email ?? ""}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={logout}
+            className="h-8 px-2 text-gray-500 hover:text-gray-900"
+            title="Keluar"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  )
+}
