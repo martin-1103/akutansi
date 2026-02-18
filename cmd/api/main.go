@@ -13,6 +13,7 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"gassbooks/internal/auth"
+	"gassbooks/internal/coa"
 	"gassbooks/internal/db"
 	dbsqlc "gassbooks/internal/db/sqlc"
 	"gassbooks/internal/middleware"
@@ -67,6 +68,10 @@ func main() {
 	v1 := r.Group("/api/v1")
 	v1.Use(middleware.AuditLogger(queries))
 	auth.RegisterRoutes(v1, authHandler, auth.RequireAuth(authService))
+
+	coaService := coa.NewService(queries)
+	coaHandler := coa.NewHandler(coaService)
+	coa.RegisterRoutes(v1, coaHandler, auth.RequireAuth(authService))
 
 	port := os.Getenv("PORT")
 	if port == "" {
