@@ -3,6 +3,7 @@ import { getToken } from "@/hooks/useToken"
 import LoginPage from "@/features/auth/LoginPage"
 import AppLayout from "@/components/layout/AppLayout"
 import CoaPage from "@/features/coa/CoaPage"
+import BankPage from "@/features/bank/BankPage"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = getToken()
@@ -44,8 +45,7 @@ export function AppRouter() {
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="coa" element={<CoaPage />} />
           <Route path="settings" element={<SettingsPage />} />
-          {/* Placeholder for plan 01-04 */}
-          <Route path="bank-accounts" element={<div className="text-gray-400">Bank Accounts — coming in 01-04</div>} />
+          <Route path="bank-accounts" element={<BankPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
