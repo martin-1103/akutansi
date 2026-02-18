@@ -29,6 +29,21 @@ export function useLogin() {
   })
 }
 
+export function useSignup() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: { email: string; password: string }) =>
+      apiClient.post<AuthResponse>("/auth/signup", data),
+    onSuccess: (res) => {
+      setToken(res.token)
+      queryClient.invalidateQueries({ queryKey: ["me"] })
+      navigate("/dashboard")
+    },
+  })
+}
+
 export function useMe() {
   return useQuery({
     queryKey: ["me"],
