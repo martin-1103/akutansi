@@ -99,23 +99,27 @@ func (q *Queries) GetBankAccountByID(ctx context.Context, id int64) (GetBankAcco
 }
 
 const listBankAccounts = `-- name: ListBankAccounts :many
-SELECT id, name, bank_name, account_number, account_holder,
-       purpose, default_coa_id, is_active, created_at
-FROM bank_accounts
-WHERE is_active = true
-ORDER BY created_at DESC
+SELECT ba.id, ba.name, ba.bank_name, ba.account_number, ba.account_holder,
+       ba.purpose, ba.default_coa_id, ba.is_active, ba.created_at,
+       a.code AS default_coa_code, a.name AS default_coa_name
+FROM bank_accounts ba
+LEFT JOIN accounts a ON ba.default_coa_id = a.id
+WHERE ba.is_active = true
+ORDER BY ba.created_at DESC
 `
 
 type ListBankAccountsRow struct {
-	ID            int64              `json:"id"`
-	Name          string             `json:"name"`
-	BankName      string             `json:"bank_name"`
-	AccountNumber string             `json:"account_number"`
-	AccountHolder string             `json:"account_holder"`
-	Purpose       string             `json:"purpose"`
-	DefaultCoaID  *int64             `json:"default_coa_id"`
-	IsActive      bool               `json:"is_active"`
-	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	ID             int64              `json:"id"`
+	Name           string             `json:"name"`
+	BankName       string             `json:"bank_name"`
+	AccountNumber  string             `json:"account_number"`
+	AccountHolder  string             `json:"account_holder"`
+	Purpose        string             `json:"purpose"`
+	DefaultCoaID   *int64             `json:"default_coa_id"`
+	IsActive       bool               `json:"is_active"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	DefaultCoaCode *string            `json:"default_coa_code"`
+	DefaultCoaName *string            `json:"default_coa_name"`
 }
 
 func (q *Queries) ListBankAccounts(ctx context.Context) ([]ListBankAccountsRow, error) {
@@ -137,6 +141,8 @@ func (q *Queries) ListBankAccounts(ctx context.Context) ([]ListBankAccountsRow, 
 			&i.DefaultCoaID,
 			&i.IsActive,
 			&i.CreatedAt,
+			&i.DefaultCoaCode,
+			&i.DefaultCoaName,
 		); err != nil {
 			return nil, err
 		}
