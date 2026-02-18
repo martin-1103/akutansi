@@ -12,7 +12,10 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/pressly/goose/v3"
 
+	"gassbooks/internal/auth"
 	"gassbooks/internal/db"
+	dbsqlc "gassbooks/internal/db/sqlc"
+	"gassbooks/internal/middleware"
 	"gassbooks/migrations"
 )
 
@@ -44,6 +47,10 @@ func main() {
 		log.Fatalf("migrations: %v", err)
 	}
 
+	queries := dbsqlc.New(pool)
+	authService := auth.NewService(queries, jwtSecret)
+	authHandler := auth.NewHandler(authService, queries)
+
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
 	r.Use(cors.New(cors.Config{
@@ -56,6 +63,10 @@ func main() {
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
+
+	v1 := r.Group("/api/v1")
+	v1.Use(middleware.AuditLogger(queries))
+	auth.RegisterRoutes(v1, authHandler, auth.RequireAuth(authService))
 
 	port := os.Getenv("PORT")
 	if port == "" {
