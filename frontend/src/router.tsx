@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { getToken } from "@/hooks/useToken"
 import LoginPage from "@/features/auth/LoginPage"
+import SignupPage from "@/features/auth/SignupPage"
 import AppLayout from "@/components/layout/AppLayout"
 import CoaPage from "@/features/coa/CoaPage"
 import BankPage from "@/features/bank/BankPage"
@@ -33,6 +34,7 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
         <Route
           path="/"
           element={

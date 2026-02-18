@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { Link } from "react-router-dom"
 import { useLogin } from "./useAuth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -73,6 +74,11 @@ export default function LoginPage() {
             </Button>
           </form>
         </Form>
+
+        <p className="text-sm text-center text-gray-500">
+          Belum punya akun?{" "}
+          <Link to="/signup" className="text-blue-600 hover:underline">Daftar</Link>
+        </p>
       </div>
     </div>
   )
