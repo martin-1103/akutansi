@@ -3,3 +3,16 @@
 *.exe
 *.test
 /tmp/
+
+# Data files & bank statements
+*.pdf
+*.txt
+*.md
+!/README.md
+contoh/
+NUL
+
+# Vite defaults (unused)
+frontend/src/App.css
+frontend/src/App.tsx
+frontend/src/assets/
