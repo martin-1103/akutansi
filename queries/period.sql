@@ -8,6 +8,9 @@ ON CONFLICT (year, month) DO NOTHING;
 -- name: GetFiscalPeriodByYearMonth :one
 SELECT * FROM fiscal_periods WHERE year = $1 AND month = $2;
 
+-- name: GetFiscalPeriodByID :one
+SELECT * FROM fiscal_periods WHERE id = $1;
+
 -- name: ListFiscalPeriods :many
 SELECT * FROM fiscal_periods ORDER BY year DESC, month DESC;
 

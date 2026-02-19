@@ -43,6 +43,26 @@ func (q *Queries) EnsureFiscalPeriod(ctx context.Context, arg EnsureFiscalPeriod
 	return err
 }
 
+const getFiscalPeriodByID = `-- name: GetFiscalPeriodByID :one
+SELECT id, year, month, start_date, end_date, status, closed_by, closed_at FROM fiscal_periods WHERE id = $1
+`
+
+func (q *Queries) GetFiscalPeriodByID(ctx context.Context, id int64) (FiscalPeriod, error) {
+	row := q.db.QueryRow(ctx, getFiscalPeriodByID, id)
+	var i FiscalPeriod
+	err := row.Scan(
+		&i.ID,
+		&i.Year,
+		&i.Month,
+		&i.StartDate,
+		&i.EndDate,
+		&i.Status,
+		&i.ClosedBy,
+		&i.ClosedAt,
+	)
+	return i, err
+}
+
 const getFiscalPeriodByYearMonth = `-- name: GetFiscalPeriodByYearMonth :one
 SELECT id, year, month, start_date, end_date, status, closed_by, closed_at FROM fiscal_periods WHERE year = $1 AND month = $2
 `
