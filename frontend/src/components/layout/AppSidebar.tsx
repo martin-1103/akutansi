@@ -21,8 +21,12 @@ const importNavItems = [
   { href: "/staging", label: "Transaksi Bank", icon: List },
 ]
 
+const workflowNavItems = [
+  { href: "/transactions", label: "Transaksi", icon: ArrowLeftRight },
+  { href: "/rules", label: "Rules", icon: Settings },
+]
+
 const futureNavItems = [
-  { label: "Transaksi", icon: ArrowLeftRight },
   { label: "Jurnal", icon: BookText },
   { label: "Laporan", icon: BarChart3 },
 ]
@@ -64,6 +68,28 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {importNavItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.href}
+                      className={({ isActive }) =>
+                        isActive ? "font-medium text-gray-900" : "text-gray-600"
+                      }
+                    >
+                      <item.icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Workflow</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {workflowNavItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton asChild>
                     <NavLink

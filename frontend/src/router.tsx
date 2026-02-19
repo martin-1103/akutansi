@@ -9,6 +9,8 @@ import ImportPage from "@/features/import/ImportPage"
 import ImportHistoryPage from "@/features/import/ImportHistoryPage"
 import ImportPreviewPage from "@/features/import/ImportPreviewPage"
 import StagingPage from "@/features/import/StagingPage"
+import TransactionListPage from "@/features/transactions/TransactionListPage"
+import RulesPage from "@/features/rules/RulesPage"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = getToken()
@@ -56,6 +58,8 @@ export function AppRouter() {
           <Route path="imports" element={<ImportHistoryPage />} />
           <Route path="imports/:id/preview" element={<ImportPreviewPage />} />
           <Route path="staging" element={<StagingPage />} />
+          <Route path="transactions" element={<TransactionListPage />} />
+          <Route path="rules" element={<RulesPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
