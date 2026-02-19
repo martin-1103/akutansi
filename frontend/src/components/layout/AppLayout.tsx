@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppSidebar } from "./AppSidebar"
+import { ImportPoller } from "@/features/import/ImportPoller"
 
 export default function AppLayout() {
   return (
@@ -11,6 +12,7 @@ export default function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <ImportPoller />
     </SidebarProvider>
   )
 }
