@@ -236,6 +236,79 @@ func (q *Queries) ListImportsByUser(ctx context.Context, createdBy *int64) ([]Li
 	return items, nil
 }
 
+const listStagingTransactions = `-- name: ListStagingTransactions :many
+SELECT rt.id, rt.bank_account_id, ba.name AS bank_account_name,
+       ba.bank_name, rt.transaction_date, rt.description, rt.amount,
+       rt.direction, rt.status, rt.fingerprint, rt.import_id, rt.created_at
+FROM raw_transactions rt
+JOIN bank_accounts ba ON ba.id = rt.bank_account_id
+WHERE ($1::BIGINT IS NULL OR rt.bank_account_id = $1)
+  AND ($2::DATE IS NULL OR rt.transaction_date >= $2)
+  AND ($3::DATE IS NULL OR rt.transaction_date <= $3)
+  AND ($4::TEXT IS NULL OR rt.description ILIKE '%' || $4 || '%')
+ORDER BY rt.transaction_date ASC
+`
+
+type ListStagingTransactionsParams struct {
+	BankAccountID *int64      `json:"bank_account_id"`
+	DateFrom      pgtype.Date `json:"date_from"`
+	DateTo        pgtype.Date `json:"date_to"`
+	Search        *string     `json:"search"`
+}
+
+type ListStagingTransactionsRow struct {
+	ID              int64              `json:"id"`
+	BankAccountID   int64              `json:"bank_account_id"`
+	BankAccountName string             `json:"bank_account_name"`
+	BankName        string             `json:"bank_name"`
+	TransactionDate pgtype.Date        `json:"transaction_date"`
+	Description     string             `json:"description"`
+	Amount          pgtype.Numeric     `json:"amount"`
+	Direction       string             `json:"direction"`
+	Status          string             `json:"status"`
+	Fingerprint     string             `json:"fingerprint"`
+	ImportID        *int64             `json:"import_id"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) ListStagingTransactions(ctx context.Context, arg ListStagingTransactionsParams) ([]ListStagingTransactionsRow, error) {
+	rows, err := q.db.Query(ctx, listStagingTransactions,
+		arg.BankAccountID,
+		arg.DateFrom,
+		arg.DateTo,
+		arg.Search,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStagingTransactionsRow
+	for rows.Next() {
+		var i ListStagingTransactionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BankAccountID,
+			&i.BankAccountName,
+			&i.BankName,
+			&i.TransactionDate,
+			&i.Description,
+			&i.Amount,
+			&i.Direction,
+			&i.Status,
+			&i.Fingerprint,
+			&i.ImportID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateImportStatus = `-- name: UpdateImportStatus :one
 UPDATE imports
 SET status = $2,

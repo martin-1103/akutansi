@@ -41,3 +41,15 @@ RETURNING *;
 
 -- name: GetExistingFingerprints :many
 SELECT fingerprint FROM raw_transactions WHERE bank_account_id = $1;
+
+-- name: ListStagingTransactions :many
+SELECT rt.id, rt.bank_account_id, ba.name AS bank_account_name,
+       ba.bank_name, rt.transaction_date, rt.description, rt.amount,
+       rt.direction, rt.status, rt.fingerprint, rt.import_id, rt.created_at
+FROM raw_transactions rt
+JOIN bank_accounts ba ON ba.id = rt.bank_account_id
+WHERE (sqlc.narg('bank_account_id')::BIGINT IS NULL OR rt.bank_account_id = sqlc.narg('bank_account_id'))
+  AND (sqlc.narg('date_from')::DATE IS NULL OR rt.transaction_date >= sqlc.narg('date_from'))
+  AND (sqlc.narg('date_to')::DATE IS NULL OR rt.transaction_date <= sqlc.narg('date_to'))
+  AND (sqlc.narg('search')::TEXT IS NULL OR rt.description ILIKE '%' || sqlc.narg('search') || '%')
+ORDER BY rt.transaction_date ASC;
