@@ -19,6 +19,7 @@ import (
 	"gassbooks/internal/db"
 	dbsqlc "gassbooks/internal/db/sqlc"
 	importpkg "gassbooks/internal/import"
+	"gassbooks/internal/journal"
 	"gassbooks/internal/middleware"
 	"gassbooks/internal/period"
 	"gassbooks/internal/rule"
@@ -136,6 +137,10 @@ func main() {
 	periodService := period.NewService(queries)
 	periodHandler := period.NewHandler(periodService)
 	period.RegisterRoutes(v1, periodHandler, auth.RequireAuth(authService))
+
+	journalService := journal.NewService(queries, pool, periodService)
+	journalHandler := journal.NewHandler(journalService)
+	journal.RegisterRoutes(v1, journalHandler, auth.RequireAuth(authService))
 
 	port := os.Getenv("PORT")
 	if port == "" {
