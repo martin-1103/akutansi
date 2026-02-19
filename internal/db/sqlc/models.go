@@ -57,6 +57,21 @@ type FiscalPeriod struct {
 	ClosedAt  pgtype.Timestamptz `json:"closed_at"`
 }
 
+type Import struct {
+	ID               int64              `json:"id"`
+	BankAccountID    int64              `json:"bank_account_id"`
+	Filename         string             `json:"filename"`
+	FilePath         string             `json:"file_path"`
+	FileSize         int64              `json:"file_size"`
+	Status           string             `json:"status"`
+	ErrorMessage     *string            `json:"error_message"`
+	ParsedData       []byte             `json:"parsed_data"`
+	TransactionCount *int32             `json:"transaction_count"`
+	CreatedBy        *int64             `json:"created_by"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+}
+
 type JournalEntry struct {
 	ID             int64              `json:"id"`
 	EntryNumber    string             `json:"entry_number"`
@@ -105,6 +120,7 @@ type RawTransaction struct {
 	Status          string             `json:"status"`
 	JournalEntryID  *int64             `json:"journal_entry_id"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	ImportID        *int64             `json:"import_id"`
 }
 
 type User struct {
