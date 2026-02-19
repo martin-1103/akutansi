@@ -15,6 +15,7 @@ import (
 
 	"gassbooks/internal/auth"
 	"gassbooks/internal/bank"
+	"gassbooks/internal/categorization"
 	"gassbooks/internal/coa"
 	"gassbooks/internal/db"
 	dbsqlc "gassbooks/internal/db/sqlc"
@@ -141,6 +142,12 @@ func main() {
 	journalService := journal.NewService(queries, pool, periodService)
 	journalHandler := journal.NewHandler(journalService)
 	journal.RegisterRoutes(v1, journalHandler, auth.RequireAuth(authService))
+
+	// AI categorization (ANTHROPIC_API_KEY is optional -- AI features fail gracefully without it)
+	anthropicKey := os.Getenv("ANTHROPIC_API_KEY")
+	categorizationService := categorization.NewService(queries, pool, anthropicKey)
+	categorizationHandler := categorization.NewHandler(categorizationService)
+	categorization.RegisterRoutes(v1, categorizationHandler, auth.RequireAuth(authService))
 
 	port := os.Getenv("PORT")
 	if port == "" {
