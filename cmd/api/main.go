@@ -20,6 +20,9 @@ import (
 	dbsqlc "gassbooks/internal/db/sqlc"
 	importpkg "gassbooks/internal/import"
 	"gassbooks/internal/middleware"
+	"gassbooks/internal/period"
+	"gassbooks/internal/rule"
+	"gassbooks/internal/transaction"
 	"gassbooks/migrations"
 )
 
@@ -121,6 +124,18 @@ func main() {
 	importService := importpkg.NewService(queries, pool)
 	importHandler := importpkg.NewHandler(importService, asynqClient, uploadDir)
 	importpkg.RegisterRoutes(v1, importHandler, auth.RequireAuth(authService))
+
+	transactionService := transaction.NewService(queries)
+	transactionHandler := transaction.NewHandler(transactionService)
+	transaction.RegisterRoutes(v1, transactionHandler, auth.RequireAuth(authService))
+
+	ruleService := rule.NewService(queries)
+	ruleHandler := rule.NewHandler(ruleService)
+	rule.RegisterRoutes(v1, ruleHandler, auth.RequireAuth(authService))
+
+	periodService := period.NewService(queries)
+	periodHandler := period.NewHandler(periodService)
+	period.RegisterRoutes(v1, periodHandler, auth.RequireAuth(authService))
 
 	port := os.Getenv("PORT")
 	if port == "" {
