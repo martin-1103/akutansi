@@ -14,6 +14,7 @@ import RulesPage from "@/features/rules/RulesPage"
 import JournalListPage from "@/features/journal/JournalListPage"
 import JournalLedgerPage from "@/features/journal/JournalLedgerPage"
 import PeriodsPage from "@/features/periods/PeriodsPage"
+import CategorizationPage from "@/features/categorization/CategorizationPage"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = getToken()
@@ -66,6 +67,7 @@ export function AppRouter() {
           <Route path="journals" element={<JournalListPage />} />
           <Route path="ledger" element={<JournalLedgerPage />} />
           <Route path="periods" element={<PeriodsPage />} />
+          <Route path="categorization" element={<CategorizationPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

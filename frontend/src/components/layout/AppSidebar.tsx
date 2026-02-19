@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom"
-import { LayoutDashboard, BookOpen, Building2, Settings, ArrowLeftRight, BookText, FileText, BarChart3, LogOut, Upload, History, List, Calendar } from "lucide-react"
+import { LayoutDashboard, BookOpen, Building2, Settings, ArrowLeftRight, BookText, FileText, BarChart3, LogOut, Upload, History, List, Calendar, Sparkles } from "lucide-react"
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader,
@@ -23,6 +23,7 @@ const importNavItems = [
 
 const workflowNavItems = [
   { href: "/transactions", label: "Transaksi", icon: ArrowLeftRight },
+  { href: "/categorization", label: "AI Categorization", icon: Sparkles },
   { href: "/rules", label: "Rules", icon: Settings },
 ]
 
