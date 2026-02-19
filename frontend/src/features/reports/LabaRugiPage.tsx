@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,7 @@ import { formatIDR } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { useLabaRugi } from "./useReports";
 import { DrillDownModal } from "./DrillDownModal";
+import { useExcelExport } from "./useExcelExport";
 import type { ComparativeLine, ComparativeSummary } from "./useReports";
 
 const DATE_FMT = "yyyy-MM-dd";
@@ -108,6 +110,8 @@ export default function LabaRugiPage() {
     queryParams.compareEnd,
   );
 
+  const { download, isExporting } = useExcelExport();
+
   // Drill-down modal state
   const [drillDown, setDrillDown] = useState<{
     open: boolean;
@@ -118,6 +122,15 @@ export default function LabaRugiPage() {
 
   function handleView() {
     setQueryParams({ startDate, endDate, compareStart, compareEnd });
+  }
+
+  function handleExport() {
+    download("laba-rugi", {
+      start_date: queryParams.startDate,
+      end_date: queryParams.endDate,
+      compare_start: queryParams.compareStart,
+      compare_end: queryParams.compareEnd,
+    });
   }
 
   function openDrillDown(line: ComparativeLine) {
@@ -228,7 +241,7 @@ export default function LabaRugiPage() {
       {/* Report content */}
       <div className="border rounded-lg bg-white overflow-hidden">
         {/* Report header */}
-        <div className="text-center py-4 border-b">
+        <div className="text-center py-4 border-b relative">
           <p className="font-semibold text-gray-900">PT Gass Indonesia</p>
           <p className="text-sm font-medium text-gray-700">
             LAPORAN LABA RUGI
@@ -236,6 +249,17 @@ export default function LabaRugiPage() {
           <p className="text-xs text-gray-500">
             Periode: {queryParams.startDate} s.d. {queryParams.endDate}
           </p>
+          <div className="absolute right-4 top-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExport}
+              disabled={isExporting || !data}
+            >
+              <Download className="h-4 w-4 mr-1" />
+              {isExporting ? "Mengunduh..." : "Unduh Excel"}
+            </Button>
+          </div>
         </div>
 
         {isLoading ? (

@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { format, endOfMonth, subMonths } from "date-fns";
-import { CheckCircle, AlertTriangle } from "lucide-react";
+import { CheckCircle, AlertTriangle, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,7 @@ import { formatIDR } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { useNeraca } from "./useReports";
 import { DrillDownModal } from "./DrillDownModal";
+import { useExcelExport } from "./useExcelExport";
 import type { ComparativeLine, ComparativeSummary } from "./useReports";
 
 const DATE_FMT = "yyyy-MM-dd";
@@ -103,6 +104,8 @@ export default function NeracaPage() {
     queryParams.compareAsOf,
   );
 
+  const { download, isExporting } = useExcelExport();
+
   const [drillDown, setDrillDown] = useState<{
     open: boolean;
     accountId: number | null;
@@ -112,6 +115,13 @@ export default function NeracaPage() {
 
   function handleView() {
     setQueryParams({ asOfDate, compareAsOf });
+  }
+
+  function handleExport() {
+    download("neraca", {
+      as_of_date: queryParams.asOfDate,
+      compare_as_of: queryParams.compareAsOf,
+    });
   }
 
   function openDrillDown(line: ComparativeLine) {
@@ -305,12 +315,23 @@ export default function NeracaPage() {
       {/* Report content */}
       <div className="border rounded-lg bg-white overflow-hidden">
         {/* Report header */}
-        <div className="text-center py-4 border-b">
+        <div className="text-center py-4 border-b relative">
           <p className="font-semibold text-gray-900">PT Gass Indonesia</p>
           <p className="text-sm font-medium text-gray-700">NERACA</p>
           <p className="text-xs text-gray-500">
             Per tanggal: {queryParams.asOfDate}
           </p>
+          <div className="absolute right-4 top-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExport}
+              disabled={isExporting || !data}
+            >
+              <Download className="h-4 w-4 mr-1" />
+              {isExporting ? "Mengunduh..." : "Unduh Excel"}
+            </Button>
+          </div>
         </div>
 
         {isLoading ? (
