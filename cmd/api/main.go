@@ -23,6 +23,8 @@ import (
 	"gassbooks/internal/journal"
 	"gassbooks/internal/middleware"
 	"gassbooks/internal/period"
+	"gassbooks/internal/reconciliation"
+	"gassbooks/internal/report"
 	"gassbooks/internal/rule"
 	"gassbooks/internal/transaction"
 	"gassbooks/migrations"
@@ -135,13 +137,21 @@ func main() {
 	ruleHandler := rule.NewHandler(ruleService)
 	rule.RegisterRoutes(v1, ruleHandler, auth.RequireAuth(authService))
 
-	periodService := period.NewService(queries)
+	periodService := period.NewService(queries, pool)
 	periodHandler := period.NewHandler(periodService)
 	period.RegisterRoutes(v1, periodHandler, auth.RequireAuth(authService))
 
 	journalService := journal.NewService(queries, pool, periodService)
 	journalHandler := journal.NewHandler(journalService)
 	journal.RegisterRoutes(v1, journalHandler, auth.RequireAuth(authService))
+
+	reportService := report.NewService(queries)
+	reportHandler := report.NewHandler(reportService)
+	report.RegisterRoutes(v1, reportHandler, auth.RequireAuth(authService))
+
+	reconService := reconciliation.NewService(queries, pool)
+	reconHandler := reconciliation.NewHandler(reconService)
+	reconciliation.RegisterRoutes(v1, reconHandler, auth.RequireAuth(authService))
 
 	// AI categorization (ANTHROPIC_API_KEY is optional -- AI features fail gracefully without it)
 	anthropicKey := os.Getenv("ANTHROPIC_API_KEY")
