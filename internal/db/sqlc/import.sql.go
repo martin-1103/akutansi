@@ -136,7 +136,7 @@ func (q *Queries) GetImportParsedData(ctx context.Context, id int64) ([]byte, er
 const insertRawTransaction = `-- name: InsertRawTransaction :one
 INSERT INTO raw_transactions (bank_account_id, transaction_date, description, amount, direction, balance_after, reference, fingerprint, import_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, bank_account_id, transaction_date, description, amount, direction, balance_after, reference, fingerprint, status, journal_entry_id, created_at, import_id, coa_id, categorization_source, rule_id, categorized_by, categorized_at, approved_by, approved_at, rejected_by, rejected_at, rejection_note
+RETURNING id, bank_account_id, transaction_date, description, amount, direction, balance_after, reference, fingerprint, status, journal_entry_id, created_at, import_id, coa_id, categorization_source, rule_id, categorized_by, categorized_at, approved_by, approved_at, rejected_by, rejected_at, rejection_note, suggested_coa_id, ai_confidence, ai_reasoning, suggestion_source
 `
 
 type InsertRawTransactionParams struct {
@@ -188,6 +188,10 @@ func (q *Queries) InsertRawTransaction(ctx context.Context, arg InsertRawTransac
 		&i.RejectedBy,
 		&i.RejectedAt,
 		&i.RejectionNote,
+		&i.SuggestedCoaID,
+		&i.AiConfidence,
+		&i.AiReasoning,
+		&i.SuggestionSource,
 	)
 	return i, err
 }

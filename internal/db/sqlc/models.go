@@ -23,6 +23,32 @@ type Account struct {
 	CreatedBy     *int64             `json:"created_by"`
 }
 
+type AiCorrection struct {
+	ID                  int64              `json:"id"`
+	RawTransactionID    int64              `json:"raw_transaction_id"`
+	BankAccountID       int64              `json:"bank_account_id"`
+	OriginalDescription string             `json:"original_description"`
+	Amount              pgtype.Numeric     `json:"amount"`
+	Direction           string             `json:"direction"`
+	OriginalCoaID       *int64             `json:"original_coa_id"`
+	CorrectedCoaID      int64              `json:"corrected_coa_id"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	CreatedBy           int64              `json:"created_by"`
+}
+
+type AiRuleSuggestion struct {
+	ID              int64              `json:"id"`
+	BankAccountID   int64              `json:"bank_account_id"`
+	Direction       *string            `json:"direction"`
+	KeywordPattern  string             `json:"keyword_pattern"`
+	SuggestedCoaID  int64              `json:"suggested_coa_id"`
+	CorrectionCount int32              `json:"correction_count"`
+	Status          string             `json:"status"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	ResolvedAt      pgtype.Timestamptz `json:"resolved_at"`
+	ResolvedBy      *int64             `json:"resolved_by"`
+}
+
 type AuditLog struct {
 	ID          int64              `json:"id"`
 	TableName   string             `json:"table_name"`
@@ -131,6 +157,10 @@ type RawTransaction struct {
 	RejectedBy           *int64             `json:"rejected_by"`
 	RejectedAt           pgtype.Timestamptz `json:"rejected_at"`
 	RejectionNote        *string            `json:"rejection_note"`
+	SuggestedCoaID       *int64             `json:"suggested_coa_id"`
+	AiConfidence         *int32             `json:"ai_confidence"`
+	AiReasoning          *string            `json:"ai_reasoning"`
+	SuggestionSource     *string            `json:"suggestion_source"`
 }
 
 type User struct {
