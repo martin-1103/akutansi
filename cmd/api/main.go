@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
 	"github.com/pressly/goose/v3"
@@ -48,6 +49,44 @@ func main() {
 	if err := runMigrations(sqlDB); err != nil {
 		log.Fatalf("migrations: %v", err)
 	}
+
+	// Create upload directory
+	uploadDir := os.Getenv("UPLOAD_DIR")
+	if uploadDir == "" {
+		uploadDir = "./uploads"
+	}
+	if err := os.MkdirAll(uploadDir, 0755); err != nil {
+		log.Fatalf("create upload dir: %v", err)
+	}
+
+	// Asynq (Redis-backed async job queue)
+	redisAddr := os.Getenv("REDIS_ADDR")
+	if redisAddr == "" {
+		redisAddr = "localhost:6379"
+	}
+
+	asynqClient := asynq.NewClient(asynq.RedisClientOpt{Addr: redisAddr})
+	defer asynqClient.Close()
+
+	asynqMux := asynq.NewServeMux()
+	// TODO(plan-04): Register import task handlers on asynqMux
+
+	asynqSrv := asynq.NewServer(
+		asynq.RedisClientOpt{Addr: redisAddr},
+		asynq.Config{
+			Concurrency: 2,
+			Queues:      map[string]int{"default": 1},
+		},
+	)
+	go func() {
+		if err := asynqSrv.Run(asynqMux); err != nil {
+			log.Printf("asynq worker stopped: %v", err)
+		}
+	}()
+	defer asynqSrv.Shutdown()
+
+	_ = asynqClient // TODO(plan-04): Pass to import handler
+	_ = uploadDir   // TODO(plan-04): Pass to import handler
 
 	queries := dbsqlc.New(pool)
 	authService := auth.NewService(queries, jwtSecret)
