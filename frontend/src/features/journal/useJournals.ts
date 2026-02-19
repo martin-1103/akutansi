@@ -11,6 +11,7 @@ export interface JournalEntry {
   source_ref_id: number | null
   is_void: boolean
   void_reason: string | null
+  void_entry_id: number | null
   year: number
   month: number
   created_at: string
@@ -92,6 +93,45 @@ export function useGenerateJournal() {
     },
     onError: (err: Error) => {
       toast.error(err.message || "Gagal membuat jurnal")
+    },
+  })
+}
+
+export interface CreateManualJournalRequest {
+  entry_date: string
+  description: string
+  debit_account_id: number
+  credit_account_id: number
+  amount: string
+}
+
+export function useCreateManualJournal() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateManualJournalRequest) =>
+      apiClient.post<JournalEntry>("/journals/manual", data),
+    onSuccess: (data) => {
+      toast.success(`Manual journal ${data.entry_number} created`)
+      queryClient.invalidateQueries({ queryKey: ["journals"] })
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Gagal membuat jurnal manual")
+    },
+  })
+}
+
+export function useVoidJournal() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+      apiClient.post<JournalEntry>(`/journals/${id}/void`, { reason }),
+    onSuccess: (data) => {
+      toast.success(`Journal ${data.entry_number} voided - reversal entry created`)
+      queryClient.invalidateQueries({ queryKey: ["journals"] })
+      queryClient.invalidateQueries({ queryKey: ["transactions"] })
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Gagal void jurnal")
     },
   })
 }

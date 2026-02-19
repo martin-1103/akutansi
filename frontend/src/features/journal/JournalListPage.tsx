@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react"
-import { ChevronDown, ChevronRight } from "lucide-react"
+import { ChevronDown, ChevronRight, Plus, Ban } from "lucide-react"
 import {
   Table,
   TableBody,
@@ -16,6 +16,8 @@ import {
   useJournalEntry,
   type JournalEntry,
 } from "./useJournals"
+import { ManualJournalForm } from "./ManualJournalForm"
+import { VoidDialog } from "./VoidDialog"
 
 const sourceBadge: Record<string, { label: string; className: string }> = {
   bank_upload: { label: "Bank Upload", className: "bg-blue-100 text-blue-700" },
@@ -48,6 +50,8 @@ export default function JournalListPage() {
   const [startDate, setStartDate] = useState(defaults.startStr)
   const [endDate, setEndDate] = useState(defaults.endStr)
   const [expandedId, setExpandedId] = useState<number | null>(null)
+  const [manualFormOpen, setManualFormOpen] = useState(false)
+  const [voidEntry, setVoidEntry] = useState<JournalEntry | null>(null)
 
   const { data: entries = [], isLoading } = useJournalEntries(startDate, endDate)
 
@@ -73,6 +77,10 @@ export default function JournalListPage() {
             onChange={(e) => setEndDate(e.target.value)}
             className="w-[160px]"
           />
+          <Button onClick={() => setManualFormOpen(true)}>
+            <Plus className="h-4 w-4 mr-1" />
+            Jurnal Manual
+          </Button>
         </div>
       </div>
 
@@ -94,6 +102,7 @@ export default function JournalListPage() {
               <TableHead>Deskripsi</TableHead>
               <TableHead>Sumber</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead className="w-20">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -103,10 +112,26 @@ export default function JournalListPage() {
                 entry={entry}
                 isExpanded={expandedId === entry.id}
                 onToggle={() => toggleExpand(entry.id)}
+                onVoid={() => setVoidEntry(entry)}
               />
             ))}
           </TableBody>
         </Table>
+      )}
+
+      <ManualJournalForm
+        open={manualFormOpen}
+        onOpenChange={setManualFormOpen}
+      />
+
+      {voidEntry && (
+        <VoidDialog
+          entry={voidEntry}
+          open={!!voidEntry}
+          onOpenChange={(o) => {
+            if (!o) setVoidEntry(null)
+          }}
+        />
       )}
     </div>
   )
@@ -116,10 +141,12 @@ function JournalRow({
   entry,
   isExpanded,
   onToggle,
+  onVoid,
 }: {
   entry: JournalEntry
   isExpanded: boolean
   onToggle: () => void
+  onVoid: () => void
 }) {
   const badge = sourceBadge[entry.source] ?? {
     label: entry.source,
@@ -160,10 +187,31 @@ function JournalRow({
           </span>
         </TableCell>
         <TableCell>
-          {entry.is_void && (
+          {entry.is_void ? (
             <Badge variant="destructive" className="text-xs">
               VOID
             </Badge>
+          ) : entry.void_entry_id ? (
+            <Badge variant="secondary" className="text-xs">
+              Reversed
+            </Badge>
+          ) : null}
+        </TableCell>
+        <TableCell>
+          {!entry.is_void && entry.source !== "void" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={(e) => {
+                e.stopPropagation()
+                onVoid()
+              }}
+              title="Void jurnal"
+            >
+              <Ban className="h-3.5 w-3.5 mr-1" />
+              Void
+            </Button>
           )}
         </TableCell>
       </TableRow>
@@ -178,7 +226,7 @@ function JournalLinesDetail({ entryId }: { entryId: number }) {
   if (isLoading) {
     return (
       <TableRow>
-        <TableCell colSpan={6} className="bg-muted/30 p-4">
+        <TableCell colSpan={7} className="bg-muted/30 p-4">
           <div className="text-sm text-muted-foreground">Memuat detail...</div>
         </TableCell>
       </TableRow>
@@ -188,7 +236,7 @@ function JournalLinesDetail({ entryId }: { entryId: number }) {
   if (!entry?.lines?.length) {
     return (
       <TableRow>
-        <TableCell colSpan={6} className="bg-muted/30 p-4">
+        <TableCell colSpan={7} className="bg-muted/30 p-4">
           <div className="text-sm text-muted-foreground">
             Tidak ada baris jurnal.
           </div>
@@ -199,7 +247,7 @@ function JournalLinesDetail({ entryId }: { entryId: number }) {
 
   return (
     <TableRow>
-      <TableCell colSpan={6} className="bg-muted/30 p-0">
+      <TableCell colSpan={7} className="bg-muted/30 p-0">
         <div className="px-8 py-3">
           <table className="w-full text-sm">
             <thead>
