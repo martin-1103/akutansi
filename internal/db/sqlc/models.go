@@ -108,19 +108,29 @@ type MappingRule struct {
 }
 
 type RawTransaction struct {
-	ID              int64              `json:"id"`
-	BankAccountID   int64              `json:"bank_account_id"`
-	TransactionDate pgtype.Date        `json:"transaction_date"`
-	Description     string             `json:"description"`
-	Amount          pgtype.Numeric     `json:"amount"`
-	Direction       string             `json:"direction"`
-	BalanceAfter    pgtype.Numeric     `json:"balance_after"`
-	Reference       *string            `json:"reference"`
-	Fingerprint     string             `json:"fingerprint"`
-	Status          string             `json:"status"`
-	JournalEntryID  *int64             `json:"journal_entry_id"`
-	CreatedAt       pgtype.Timestamptz `json:"created_at"`
-	ImportID        *int64             `json:"import_id"`
+	ID                   int64              `json:"id"`
+	BankAccountID        int64              `json:"bank_account_id"`
+	TransactionDate      pgtype.Date        `json:"transaction_date"`
+	Description          string             `json:"description"`
+	Amount               pgtype.Numeric     `json:"amount"`
+	Direction            string             `json:"direction"`
+	BalanceAfter         pgtype.Numeric     `json:"balance_after"`
+	Reference            *string            `json:"reference"`
+	Fingerprint          string             `json:"fingerprint"`
+	Status               string             `json:"status"`
+	JournalEntryID       *int64             `json:"journal_entry_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	ImportID             *int64             `json:"import_id"`
+	CoaID                *int64             `json:"coa_id"`
+	CategorizationSource *string            `json:"categorization_source"`
+	RuleID               *int64             `json:"rule_id"`
+	CategorizedBy        *int64             `json:"categorized_by"`
+	CategorizedAt        pgtype.Timestamptz `json:"categorized_at"`
+	ApprovedBy           *int64             `json:"approved_by"`
+	ApprovedAt           pgtype.Timestamptz `json:"approved_at"`
+	RejectedBy           *int64             `json:"rejected_by"`
+	RejectedAt           pgtype.Timestamptz `json:"rejected_at"`
+	RejectionNote        *string            `json:"rejection_note"`
 }
 
 type User struct {
