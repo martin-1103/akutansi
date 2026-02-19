@@ -5,6 +5,10 @@ import SignupPage from "@/features/auth/SignupPage"
 import AppLayout from "@/components/layout/AppLayout"
 import CoaPage from "@/features/coa/CoaPage"
 import BankPage from "@/features/bank/BankPage"
+import ImportPage from "@/features/import/ImportPage"
+import ImportHistoryPage from "@/features/import/ImportHistoryPage"
+import ImportPreviewPage from "@/features/import/ImportPreviewPage"
+import StagingPage from "@/features/import/StagingPage"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = getToken()
@@ -48,6 +52,10 @@ export function AppRouter() {
           <Route path="coa" element={<CoaPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="bank-accounts" element={<BankPage />} />
+          <Route path="import" element={<ImportPage />} />
+          <Route path="imports" element={<ImportHistoryPage />} />
+          <Route path="imports/:id/preview" element={<ImportPreviewPage />} />
+          <Route path="staging" element={<StagingPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

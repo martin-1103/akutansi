@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom"
-import { LayoutDashboard, BookOpen, Building2, Settings, ArrowLeftRight, BookText, BarChart3, LogOut } from "lucide-react"
+import { LayoutDashboard, BookOpen, Building2, Settings, ArrowLeftRight, BookText, BarChart3, LogOut, Upload, History, List } from "lucide-react"
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar"
@@ -13,6 +13,12 @@ const activeNavItems = [
   { href: "/coa", label: "Chart of Accounts", icon: BookOpen },
   { href: "/bank-accounts", label: "Bank Accounts", icon: Building2 },
   { href: "/settings", label: "Settings", icon: Settings },
+]
+
+const importNavItems = [
+  { href: "/import", label: "Import Mutasi", icon: Upload },
+  { href: "/imports", label: "Riwayat Import", icon: History },
+  { href: "/staging", label: "Transaksi Bank", icon: List },
 ]
 
 const futureNavItems = [
@@ -50,6 +56,34 @@ export function AppSidebar() {
                 </SidebarMenuItem>
               ))}
 
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Bank Import</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {importNavItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.href}
+                      className={({ isActive }) =>
+                        isActive ? "font-medium text-gray-900" : "text-gray-600"
+                      }
+                    >
+                      <item.icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
               {futureNavItems.map((item) => (
                 <SidebarMenuItem key={item.label}>
                   <SidebarMenuButton disabled className="opacity-40 cursor-not-allowed">
