@@ -23,20 +23,12 @@ import TrialBalancePage from "@/features/reports/TrialBalancePage"
 import ReconciliationPage from "@/features/reconciliation/ReconciliationPage"
 import ReconciliationSession from "@/features/reconciliation/ReconciliationSession"
 import PeriodClosePage from "@/features/period/PeriodClosePage"
+import DashboardPage from "@/features/dashboard/DashboardPage"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = getToken()
   if (!token) return <Navigate to="/login" replace />
   return <>{children}</>
-}
-
-function DashboardPage() {
-  return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
-      <p className="text-gray-500">Selamat datang di GassBooks.</p>
-    </div>
-  )
 }
 
 function SettingsPage() {
