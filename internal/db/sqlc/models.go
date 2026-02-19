@@ -72,6 +72,14 @@ type BankAccount struct {
 	CreatedBy     *int64             `json:"created_by"`
 }
 
+type CashFlowClassification struct {
+	ID        int64              `json:"id"`
+	AccountID int64              `json:"account_id"`
+	Category  string             `json:"category"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
 type FiscalPeriod struct {
 	ID        int64              `json:"id"`
 	Year      int32              `json:"year"`
@@ -161,6 +169,35 @@ type RawTransaction struct {
 	AiConfidence         *int32             `json:"ai_confidence"`
 	AiReasoning          *string            `json:"ai_reasoning"`
 	SuggestionSource     *string            `json:"suggestion_source"`
+}
+
+type ReconciliationItem struct {
+	ID              int64              `json:"id"`
+	SessionID       int64              `json:"session_id"`
+	Description     string             `json:"description"`
+	Amount          pgtype.Numeric     `json:"amount"`
+	ItemType        string             `json:"item_type"`
+	Resolution      *string            `json:"resolution"`
+	ResolutionRefID *int64             `json:"resolution_ref_id"`
+	ResolvedBy      *int64             `json:"resolved_by"`
+	ResolvedAt      pgtype.Timestamptz `json:"resolved_at"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+}
+
+type ReconciliationSession struct {
+	ID                int64              `json:"id"`
+	BankAccountID     int64              `json:"bank_account_id"`
+	PeriodStart       pgtype.Date        `json:"period_start"`
+	PeriodEnd         pgtype.Date        `json:"period_end"`
+	BookBalance       pgtype.Numeric     `json:"book_balance"`
+	BankBalance       pgtype.Numeric     `json:"bank_balance"`
+	BankBalanceSource string             `json:"bank_balance_source"`
+	Status            string             `json:"status"`
+	Notes             *string            `json:"notes"`
+	SessionState      []byte             `json:"session_state"`
+	CreatedBy         int64              `json:"created_by"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
 type User struct {
