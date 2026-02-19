@@ -17,6 +17,7 @@ import (
 	"gassbooks/internal/bank"
 	"gassbooks/internal/categorization"
 	"gassbooks/internal/coa"
+	"gassbooks/internal/dashboard"
 	"gassbooks/internal/db"
 	dbsqlc "gassbooks/internal/db/sqlc"
 	importpkg "gassbooks/internal/import"
@@ -152,6 +153,10 @@ func main() {
 	reconService := reconciliation.NewService(queries, pool)
 	reconHandler := reconciliation.NewHandler(reconService)
 	reconciliation.RegisterRoutes(v1, reconHandler, auth.RequireAuth(authService))
+
+	dashboardService := dashboard.NewService(queries)
+	dashboardHandler := dashboard.NewHandler(dashboardService)
+	dashboard.RegisterRoutes(v1, dashboardHandler, auth.RequireAuth(authService))
 
 	// AI categorization (ANTHROPIC_API_KEY is optional -- AI features fail gracefully without it)
 	anthropicKey := os.Getenv("ANTHROPIC_API_KEY")
