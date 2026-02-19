@@ -11,6 +11,8 @@ import ImportPreviewPage from "@/features/import/ImportPreviewPage"
 import StagingPage from "@/features/import/StagingPage"
 import TransactionListPage from "@/features/transactions/TransactionListPage"
 import RulesPage from "@/features/rules/RulesPage"
+import JournalListPage from "@/features/journal/JournalListPage"
+import JournalLedgerPage from "@/features/journal/JournalLedgerPage"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = getToken()
@@ -60,6 +62,8 @@ export function AppRouter() {
           <Route path="staging" element={<StagingPage />} />
           <Route path="transactions" element={<TransactionListPage />} />
           <Route path="rules" element={<RulesPage />} />
+          <Route path="journals" element={<JournalListPage />} />
+          <Route path="ledger" element={<JournalLedgerPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

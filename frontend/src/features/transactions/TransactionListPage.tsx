@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react"
-import { CheckIcon, Eye, ThumbsUp, ThumbsDown, Tag } from "lucide-react"
+import { CheckIcon, Eye, ThumbsUp, ThumbsDown, Tag, BookOpen } from "lucide-react"
 import {
   Table,
   TableBody,
@@ -44,6 +44,7 @@ import {
   useBulkReject,
   type Transaction,
 } from "./useTransactions"
+import { useGenerateJournal } from "@/features/journal/useJournals"
 
 const STATUS_OPTIONS = [
   { value: "all", label: "Semua" },
@@ -104,6 +105,7 @@ export default function TransactionListPage() {
   const bulkApprove = useBulkApprove()
   const reject = useReject()
   const bulkReject = useBulkReject()
+  const generateJournal = useGenerateJournal()
 
   const selectedArray = useMemo(() => Array.from(selected), [selected])
   const allVisibleIds = useMemo(
@@ -153,11 +155,27 @@ export default function TransactionListPage() {
   }
 
   const handleSingleApprove = (id: number) => {
-    approve.mutate(id)
+    approve.mutate(id, {
+      onSuccess: () => {
+        generateJournal.mutate(id)
+      },
+    })
   }
 
   const handleBulkApprove = () => {
-    bulkApprove.mutate(selectedArray, { onSuccess: clearSelection })
+    bulkApprove.mutate(selectedArray, {
+      onSuccess: () => {
+        clearSelection()
+        // Trigger journal generation for each approved transaction
+        for (const id of selectedArray) {
+          generateJournal.mutate(id)
+        }
+      },
+    })
+  }
+
+  const handleGenerateJournal = (id: number) => {
+    generateJournal.mutate(id)
   }
 
   const handleSingleReject = () => {
@@ -314,6 +332,7 @@ export default function TransactionListPage() {
                   setRejectNote("")
                 }}
                 onViewDetail={() => setDetailTxId(tx.id)}
+                onGenerateJournal={() => handleGenerateJournal(tx.id)}
                 categorizeTxId={categorizeTxId}
                 onCategorizeSelect={(coaId) => handleSingleCategorize(coaId)}
                 onCategorizeClose={() => setCategorizeTxId(null)}
@@ -435,6 +454,7 @@ function TransactionRow({
   onApprove,
   onReject,
   onViewDetail,
+  onGenerateJournal,
   categorizeTxId,
   onCategorizeSelect,
   onCategorizeClose,
@@ -446,6 +466,7 @@ function TransactionRow({
   onApprove: () => void
   onReject: () => void
   onViewDetail: () => void
+  onGenerateJournal: () => void
   categorizeTxId: number | null
   onCategorizeSelect: (coaId: number) => void
   onCategorizeClose: () => void
@@ -457,6 +478,8 @@ function TransactionRow({
 
   const canCategorize = tx.status === "pending" || tx.status === "rejected"
   const canApprove = tx.status === "categorized"
+  const canGenerateJournal =
+    tx.status === "approved" && tx.journal_entry_id === null
 
   return (
     <TableRow data-state={isSelected ? "selected" : undefined}>
@@ -551,6 +574,16 @@ function TransactionRow({
                 <ThumbsDown className="h-4 w-4 text-red-600" />
               </Button>
             </>
+          )}
+          {canGenerateJournal && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onGenerateJournal}
+              title="Generate Journal"
+            >
+              <BookOpen className="h-4 w-4 text-purple-600" />
+            </Button>
           )}
           <Button
             variant="ghost"
