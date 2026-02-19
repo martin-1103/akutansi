@@ -103,3 +103,6 @@ WHERE id = $1 AND status = 'approved';
 SELECT status, COUNT(*) AS count
 FROM raw_transactions
 GROUP BY status;
+
+-- name: UnpostTransaction :exec
+UPDATE raw_transactions SET status = 'approved', journal_entry_id = NULL WHERE id = $1 AND status = 'posted';

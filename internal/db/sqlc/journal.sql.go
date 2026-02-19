@@ -11,6 +11,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const callVoidJournalEntry = `-- name: CallVoidJournalEntry :exec
+SELECT void_journal_entry($1, $2, $3)
+`
+
+type CallVoidJournalEntryParams struct {
+	PEntryID     int64  `json:"p_entry_id"`
+	PVoidReason  string `json:"p_void_reason"`
+	PVoidEntryID int64  `json:"p_void_entry_id"`
+}
+
+func (q *Queries) CallVoidJournalEntry(ctx context.Context, arg CallVoidJournalEntryParams) error {
+	_, err := q.db.Exec(ctx, callVoidJournalEntry, arg.PEntryID, arg.PVoidReason, arg.PVoidEntryID)
+	return err
+}
+
 const checkJournalBalance = `-- name: CheckJournalBalance :one
 SELECT (
     COALESCE(SUM(CASE WHEN side = 'debit' THEN amount ELSE 0 END), 0) =
@@ -259,7 +274,7 @@ func (q *Queries) GetJournalLines(ctx context.Context, journalEntryID int64) ([]
 
 const listJournalEntries = `-- name: ListJournalEntries :many
 SELECT je.id, je.entry_number, je.entry_date, je.description, je.source,
-       je.source_ref_id, je.is_void, je.void_reason, je.created_at,
+       je.source_ref_id, je.is_void, je.void_reason, je.void_entry_id, je.created_at,
        fp.year, fp.month
 FROM journal_entries je
 JOIN fiscal_periods fp ON je.fiscal_period_id = fp.id
@@ -282,6 +297,7 @@ type ListJournalEntriesRow struct {
 	SourceRefID *int64             `json:"source_ref_id"`
 	IsVoid      bool               `json:"is_void"`
 	VoidReason  *string            `json:"void_reason"`
+	VoidEntryID *int64             `json:"void_entry_id"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	Year        int32              `json:"year"`
 	Month       int32              `json:"month"`
@@ -305,6 +321,7 @@ func (q *Queries) ListJournalEntries(ctx context.Context, arg ListJournalEntries
 			&i.SourceRefID,
 			&i.IsVoid,
 			&i.VoidReason,
+			&i.VoidEntryID,
 			&i.CreatedAt,
 			&i.Year,
 			&i.Month,
@@ -321,7 +338,7 @@ func (q *Queries) ListJournalEntries(ctx context.Context, arg ListJournalEntries
 
 const listJournalEntriesAll = `-- name: ListJournalEntriesAll :many
 SELECT je.id, je.entry_number, je.entry_date, je.description, je.source,
-       je.source_ref_id, je.is_void, je.void_reason, je.created_at,
+       je.source_ref_id, je.is_void, je.void_reason, je.void_entry_id, je.created_at,
        fp.year, fp.month
 FROM journal_entries je
 JOIN fiscal_periods fp ON je.fiscal_period_id = fp.id
@@ -338,6 +355,7 @@ type ListJournalEntriesAllRow struct {
 	SourceRefID *int64             `json:"source_ref_id"`
 	IsVoid      bool               `json:"is_void"`
 	VoidReason  *string            `json:"void_reason"`
+	VoidEntryID *int64             `json:"void_entry_id"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	Year        int32              `json:"year"`
 	Month       int32              `json:"month"`
@@ -361,6 +379,7 @@ func (q *Queries) ListJournalEntriesAll(ctx context.Context) ([]ListJournalEntri
 			&i.SourceRefID,
 			&i.IsVoid,
 			&i.VoidReason,
+			&i.VoidEntryID,
 			&i.CreatedAt,
 			&i.Year,
 			&i.Month,

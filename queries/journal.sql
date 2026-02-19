@@ -33,7 +33,7 @@ ORDER BY jl.line_order;
 
 -- name: ListJournalEntries :many
 SELECT je.id, je.entry_number, je.entry_date, je.description, je.source,
-       je.source_ref_id, je.is_void, je.void_reason, je.created_at,
+       je.source_ref_id, je.is_void, je.void_reason, je.void_entry_id, je.created_at,
        fp.year, fp.month
 FROM journal_entries je
 JOIN fiscal_periods fp ON je.fiscal_period_id = fp.id
@@ -43,7 +43,7 @@ ORDER BY je.entry_date DESC, je.id DESC;
 
 -- name: ListJournalEntriesAll :many
 SELECT je.id, je.entry_number, je.entry_date, je.description, je.source,
-       je.source_ref_id, je.is_void, je.void_reason, je.created_at,
+       je.source_ref_id, je.is_void, je.void_reason, je.void_entry_id, je.created_at,
        fp.year, fp.month
 FROM journal_entries je
 JOIN fiscal_periods fp ON je.fiscal_period_id = fp.id
@@ -60,3 +60,6 @@ WHERE jl.account_id = $1
   AND je.entry_date >= $2::date
   AND je.entry_date <= $3::date
 ORDER BY je.entry_date DESC, je.id DESC, jl.line_order;
+
+-- name: CallVoidJournalEntry :exec
+SELECT void_journal_entry($1, $2, $3);

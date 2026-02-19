@@ -45,7 +45,7 @@ func (h *Handler) GenerateFromTransaction(c *gin.Context) {
 	c.JSON(http.StatusCreated, entry)
 }
 
-// CreateManual handles POST /journals/manual (stub -- implemented in Plan 04)
+// CreateManual handles POST /journals/manual
 func (h *Handler) CreateManual(c *gin.Context) {
 	var req CreateManualJournalRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -56,7 +56,14 @@ func (h *Handler) CreateManual(c *gin.Context) {
 	userID := c.GetInt64("userID")
 	entry, err := h.service.CreateManualJournal(c.Request.Context(), req, userID)
 	if err != nil {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": err.Error()})
+		switch {
+		case errors.Is(err, ErrPeriodClosed):
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		case errors.Is(err, ErrUnbalancedEntry):
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		default:
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		}
 		return
 	}
 
@@ -118,9 +125,37 @@ func (h *Handler) GetAccountLedger(c *gin.Context) {
 	c.JSON(http.StatusOK, ledger)
 }
 
-// VoidEntry handles POST /journals/:id/void (stub -- implemented in Plan 04)
+// VoidEntry handles POST /journals/:id/void
 func (h *Handler) VoidEntry(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, gin.H{"error": "not implemented"})
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+
+	var req VoidRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	userID := c.GetInt64("userID")
+	reversal, err := h.service.VoidEntry(c.Request.Context(), id, req.Reason, userID)
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrNotFound):
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		case errors.Is(err, ErrAlreadyVoided):
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		case errors.Is(err, ErrPeriodClosed):
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		}
+		return
+	}
+
+	c.JSON(http.StatusCreated, reversal)
 }
 
 // RegisterRoutes registers journal endpoints on the given router group.

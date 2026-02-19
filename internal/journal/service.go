@@ -167,16 +167,222 @@ func (s *Service) CreateFromApproved(ctx context.Context, transactionID int64, u
 	return &resp, nil
 }
 
-// CreateManualJournal is a stub for Plan 04 implementation.
+// CreateManualJournal creates a balanced 1-debit + 1-credit journal entry from user input.
 func (s *Service) CreateManualJournal(ctx context.Context, req CreateManualJournalRequest, userID int64) (*JournalEntryResponse, error) {
-	// TODO: Plan 04 provides the full implementation
-	return nil, fmt.Errorf("not implemented")
+	// 1. Parse entry date
+	entryDate, err := time.Parse("2006-01-02", req.EntryDate)
+	if err != nil {
+		return nil, fmt.Errorf("invalid entry_date format: %w", err)
+	}
+
+	// 2. Parse amount string to pgtype.Numeric
+	var amount pgtype.Numeric
+	if err := amount.Scan(req.Amount); err != nil {
+		return nil, fmt.Errorf("invalid amount: %w", err)
+	}
+
+	// 3. Validate debit and credit accounts are different
+	if req.DebitAccountID == req.CreditAccountID {
+		return nil, fmt.Errorf("debit and credit accounts must be different")
+	}
+
+	// 4. Resolve fiscal period
+	year := int32(entryDate.Year())
+	month := int32(entryDate.Month())
+	fp, err := s.periodService.GetOrCreate(ctx, year, month)
+	if err != nil {
+		if err == period.ErrPeriodClosed {
+			return nil, ErrPeriodClosed
+		}
+		return nil, fmt.Errorf("resolve fiscal period: %w", err)
+	}
+
+	// 5. Begin pgx transaction
+	pgxTx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer pgxTx.Rollback(ctx)
+
+	qtx := s.queries.WithTx(pgxTx)
+
+	// 6. Generate entry number
+	prefix := fmt.Sprintf("JE-%04d%02d-", year, month)
+	entryNumber, err := qtx.NextEntryNumber(ctx, prefix)
+	if err != nil {
+		return nil, fmt.Errorf("next entry number: %w", err)
+	}
+
+	// 7. Create journal entry header
+	entry, err := qtx.CreateJournalEntry(ctx, db.CreateJournalEntryParams{
+		EntryNumber:    entryNumber,
+		FiscalPeriodID: fp.ID,
+		EntryDate:      pgtype.Date{Time: entryDate, Valid: true},
+		Description:    req.Description,
+		Source:         "manual",
+		SourceRefID:    nil,
+		CreatedBy:      userID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create journal entry: %w", err)
+	}
+
+	// 8. Create debit line
+	desc := req.Description
+	if err := qtx.CreateJournalLine(ctx, db.CreateJournalLineParams{
+		JournalEntryID: entry.ID,
+		AccountID:      req.DebitAccountID,
+		Amount:         amount,
+		Side:           "debit",
+		Description:    &desc,
+		LineOrder:      0,
+	}); err != nil {
+		return nil, fmt.Errorf("create debit line: %w", err)
+	}
+
+	// 9. Create credit line
+	if err := qtx.CreateJournalLine(ctx, db.CreateJournalLineParams{
+		JournalEntryID: entry.ID,
+		AccountID:      req.CreditAccountID,
+		Amount:         amount,
+		Side:           "credit",
+		Description:    &desc,
+		LineOrder:      1,
+	}); err != nil {
+		return nil, fmt.Errorf("create credit line: %w", err)
+	}
+
+	// 10. Check balance
+	balanced, err := qtx.CheckJournalBalance(ctx, entry.ID)
+	if err != nil {
+		return nil, fmt.Errorf("check balance: %w", err)
+	}
+	if !balanced {
+		return nil, ErrUnbalancedEntry
+	}
+
+	// 11. Commit
+	if err := pgxTx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit tx: %w", err)
+	}
+
+	resp := entryToResponse(entry, year, month)
+	return &resp, nil
 }
 
-// VoidEntry is a stub for Plan 04 implementation.
+// VoidEntry creates a reversal entry for an existing journal entry and marks the original as voided.
 func (s *Service) VoidEntry(ctx context.Context, entryID int64, reason string, userID int64) (*JournalEntryResponse, error) {
-	// TODO: Plan 04 provides the full implementation
-	return nil, fmt.Errorf("not implemented")
+	// 1. Begin pgx transaction
+	pgxTx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+	defer pgxTx.Rollback(ctx)
+
+	qtx := s.queries.WithTx(pgxTx)
+
+	// 2. Get the original journal entry
+	original, err := qtx.GetJournalEntry(ctx, entryID)
+	if err != nil {
+		return nil, ErrNotFound
+	}
+
+	// 3. Check if already voided
+	if original.IsVoid {
+		return nil, ErrAlreadyVoided
+	}
+
+	// 4. Check if fiscal period is still open
+	fp, err := s.periodService.GetOrCreate(ctx, original.Year, original.Month)
+	if err != nil {
+		if err == period.ErrPeriodClosed {
+			return nil, ErrPeriodClosed
+		}
+		return nil, fmt.Errorf("check fiscal period: %w", err)
+	}
+
+	// 5. Get all journal lines of the original entry
+	lines, err := qtx.GetJournalLines(ctx, entryID)
+	if err != nil {
+		return nil, fmt.Errorf("get journal lines: %w", err)
+	}
+
+	// 6. Generate a new entry number for the reversal using today's date in Asia/Jakarta
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	now := time.Now().In(loc)
+	reversalYear := int32(now.Year())
+	reversalMonth := int32(now.Month())
+	prefix := fmt.Sprintf("JE-%04d%02d-", reversalYear, reversalMonth)
+	entryNumber, err := qtx.NextEntryNumber(ctx, prefix)
+	if err != nil {
+		return nil, fmt.Errorf("next entry number: %w", err)
+	}
+
+	// 7. Create reversal journal entry
+	voidDesc := fmt.Sprintf("Void: %s - %s", original.EntryNumber, reason)
+	reversal, err := qtx.CreateJournalEntry(ctx, db.CreateJournalEntryParams{
+		EntryNumber:    entryNumber,
+		FiscalPeriodID: fp.ID,
+		EntryDate:      pgtype.Date{Time: now, Valid: true},
+		Description:    voidDesc,
+		Source:         "void",
+		SourceRefID:    &entryID,
+		CreatedBy:      userID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create reversal entry: %w", err)
+	}
+
+	// 8. Create reversed journal lines (swap sides)
+	for i, line := range lines {
+		reversedSide := "credit"
+		if line.Side == "credit" {
+			reversedSide = "debit"
+		}
+		if err := qtx.CreateJournalLine(ctx, db.CreateJournalLineParams{
+			JournalEntryID: reversal.ID,
+			AccountID:      line.AccountID,
+			Amount:         line.Amount,
+			Side:           reversedSide,
+			Description:    line.Description,
+			LineOrder:      int32(i),
+		}); err != nil {
+			return nil, fmt.Errorf("create reversal line: %w", err)
+		}
+	}
+
+	// 9. Check balance on reversal entry
+	balanced, err := qtx.CheckJournalBalance(ctx, reversal.ID)
+	if err != nil {
+		return nil, fmt.Errorf("check reversal balance: %w", err)
+	}
+	if !balanced {
+		return nil, ErrUnbalancedEntry
+	}
+
+	// 10. Mark original as voided via SECURITY DEFINER function
+	if err := qtx.CallVoidJournalEntry(ctx, db.CallVoidJournalEntryParams{
+		PEntryID:     entryID,
+		PVoidReason:  reason,
+		PVoidEntryID: reversal.ID,
+	}); err != nil {
+		return nil, fmt.Errorf("void original entry: %w", err)
+	}
+
+	// 11. If original was from bank_upload, reset transaction to approved
+	if original.Source == "bank_upload" && original.SourceRefID != nil {
+		if err := qtx.UnpostTransaction(ctx, *original.SourceRefID); err != nil {
+			log.Printf("[journal] WARNING: failed to unpost transaction %d: %v", *original.SourceRefID, err)
+		}
+	}
+
+	// 12. Commit
+	if err := pgxTx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit tx: %w", err)
+	}
+
+	resp := entryToResponse(reversal, reversalYear, reversalMonth)
+	return &resp, nil
 }
 
 // ListEntries returns journal entries optionally filtered by date range.
@@ -291,6 +497,7 @@ func entryToResponse(e db.JournalEntry, year, month int32) JournalEntryResponse 
 		SourceRefID: e.SourceRefID,
 		IsVoid:      e.IsVoid,
 		VoidReason:  e.VoidReason,
+		VoidEntryID: e.VoidEntryID,
 		Year:        year,
 		Month:       month,
 		CreatedAt:   timestamptzToString(e.CreatedAt),
@@ -307,6 +514,7 @@ func listRowToResponse(r db.ListJournalEntriesRow) JournalEntryResponse {
 		SourceRefID: r.SourceRefID,
 		IsVoid:      r.IsVoid,
 		VoidReason:  r.VoidReason,
+		VoidEntryID: r.VoidEntryID,
 		Year:        r.Year,
 		Month:       r.Month,
 		CreatedAt:   timestamptzToString(r.CreatedAt),
@@ -323,6 +531,7 @@ func listAllRowToResponse(r db.ListJournalEntriesAllRow) JournalEntryResponse {
 		SourceRefID: r.SourceRefID,
 		IsVoid:      r.IsVoid,
 		VoidReason:  r.VoidReason,
+		VoidEntryID: r.VoidEntryID,
 		Year:        r.Year,
 		Month:       r.Month,
 		CreatedAt:   timestamptzToString(r.CreatedAt),
@@ -339,6 +548,7 @@ func getEntryRowToResponse(r db.GetJournalEntryRow) JournalEntryResponse {
 		SourceRefID: r.SourceRefID,
 		IsVoid:      r.IsVoid,
 		VoidReason:  r.VoidReason,
+		VoidEntryID: r.VoidEntryID,
 		Year:        r.Year,
 		Month:       r.Month,
 		CreatedAt:   timestamptzToString(r.CreatedAt),

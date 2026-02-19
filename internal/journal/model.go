@@ -11,6 +11,7 @@ type JournalEntryResponse struct {
 	SourceRefID *int64                `json:"source_ref_id"`
 	IsVoid      bool                  `json:"is_void"`
 	VoidReason  *string               `json:"void_reason"`
+	VoidEntryID *int64                `json:"void_entry_id"`
 	Year        int32                 `json:"year"`
 	Month       int32                 `json:"month"`
 	CreatedAt   string                `json:"created_at"`

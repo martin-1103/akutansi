@@ -455,3 +455,12 @@ func (q *Queries) RejectTransaction(ctx context.Context, arg RejectTransactionPa
 	_, err := q.db.Exec(ctx, rejectTransaction, arg.ID, arg.RejectionNote, arg.RejectedBy)
 	return err
 }
+
+const unpostTransaction = `-- name: UnpostTransaction :exec
+UPDATE raw_transactions SET status = 'approved', journal_entry_id = NULL WHERE id = $1 AND status = 'posted'
+`
+
+func (q *Queries) UnpostTransaction(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, unpostTransaction, id)
+	return err
+}
