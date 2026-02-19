@@ -33,8 +33,8 @@ const journalNavItems = [
   { href: "/periods", label: "Periode", icon: Calendar },
 ]
 
-const futureNavItems = [
-  { label: "Laporan", icon: BarChart3 },
+const reportNavItems = [
+  { href: "/reports", label: "Laporan", icon: BarChart3 },
 ]
 
 export function AppSidebar() {
@@ -136,13 +136,21 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
         <SidebarGroup>
+          <SidebarGroupLabel>Laporan</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {futureNavItems.map((item) => (
-                <SidebarMenuItem key={item.label}>
-                  <SidebarMenuButton disabled className="opacity-40 cursor-not-allowed">
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.label}</span>
+              {reportNavItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.href}
+                      className={({ isActive }) =>
+                        isActive ? "font-medium text-gray-900" : "text-gray-600"
+                      }
+                    >
+                      <item.icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
