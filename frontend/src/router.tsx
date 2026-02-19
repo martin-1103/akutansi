@@ -18,6 +18,9 @@ import CategorizationPage from "@/features/categorization/CategorizationPage"
 import ReportsPage from "@/features/reports/ReportsPage"
 import LabaRugiPage from "@/features/reports/LabaRugiPage"
 import NeracaPage from "@/features/reports/NeracaPage"
+import ReconciliationPage from "@/features/reconciliation/ReconciliationPage"
+import ReconciliationSession from "@/features/reconciliation/ReconciliationSession"
+import PeriodClosePage from "@/features/period/PeriodClosePage"
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = getToken()
@@ -74,6 +77,9 @@ export function AppRouter() {
           <Route path="reports" element={<ReportsPage />} />
           <Route path="reports/laba-rugi" element={<LabaRugiPage />} />
           <Route path="reports/neraca" element={<NeracaPage />} />
+          <Route path="reconciliation" element={<ReconciliationPage />} />
+          <Route path="reconciliation/:id" element={<ReconciliationSession />} />
+          <Route path="period-close" element={<PeriodClosePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

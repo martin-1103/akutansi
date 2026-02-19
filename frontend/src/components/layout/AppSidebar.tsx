@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom"
-import { LayoutDashboard, BookOpen, Building2, Settings, ArrowLeftRight, BookText, FileText, BarChart3, LogOut, Upload, History, List, Calendar, Sparkles } from "lucide-react"
+import { LayoutDashboard, BookOpen, Building2, Settings, ArrowLeftRight, BookText, FileText, BarChart3, LogOut, Upload, History, List, Calendar, Sparkles, Scale, Lock } from "lucide-react"
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader,
@@ -31,6 +31,11 @@ const journalNavItems = [
   { href: "/journals", label: "Jurnal", icon: BookText },
   { href: "/ledger", label: "Buku Besar", icon: FileText },
   { href: "/periods", label: "Periode", icon: Calendar },
+]
+
+const reconNavItems = [
+  { href: "/reconciliation", label: "Rekonsiliasi", icon: Scale },
+  { href: "/period-close", label: "Tutup Periode", icon: Lock },
 ]
 
 const reportNavItems = [
@@ -118,6 +123,28 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {journalNavItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.href}
+                      className={({ isActive }) =>
+                        isActive ? "font-medium text-gray-900" : "text-gray-600"
+                      }
+                    >
+                      <item.icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Rekonsiliasi</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {reconNavItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton asChild>
                     <NavLink
