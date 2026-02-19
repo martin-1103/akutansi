@@ -18,6 +18,7 @@ import (
 	"gassbooks/internal/coa"
 	"gassbooks/internal/db"
 	dbsqlc "gassbooks/internal/db/sqlc"
+	importpkg "gassbooks/internal/import"
 	"gassbooks/internal/middleware"
 	"gassbooks/migrations"
 )
@@ -68,8 +69,12 @@ func main() {
 	asynqClient := asynq.NewClient(asynq.RedisClientOpt{Addr: redisAddr})
 	defer asynqClient.Close()
 
+	queries := dbsqlc.New(pool)
+
+	// Register Asynq task handlers before starting the server.
 	asynqMux := asynq.NewServeMux()
-	// TODO(plan-04): Register import task handlers on asynqMux
+	importWorker := importpkg.NewWorker(queries, uploadDir)
+	asynqMux.HandleFunc(importpkg.TaskParseImport, importWorker.HandleParseTask)
 
 	asynqSrv := asynq.NewServer(
 		asynq.RedisClientOpt{Addr: redisAddr},
@@ -85,10 +90,6 @@ func main() {
 	}()
 	defer asynqSrv.Shutdown()
 
-	_ = asynqClient // TODO(plan-04): Pass to import handler
-	_ = uploadDir   // TODO(plan-04): Pass to import handler
-
-	queries := dbsqlc.New(pool)
 	authService := auth.NewService(queries, jwtSecret)
 	authHandler := auth.NewHandler(authService, queries)
 
@@ -116,6 +117,10 @@ func main() {
 	bankService := bank.NewService(queries)
 	bankHandler := bank.NewHandler(bankService)
 	bank.RegisterRoutes(v1, bankHandler, auth.RequireAuth(authService))
+
+	importService := importpkg.NewService(queries, pool)
+	importHandler := importpkg.NewHandler(importService, asynqClient, uploadDir)
+	importpkg.RegisterRoutes(v1, importHandler, auth.RequireAuth(authService))
 
 	port := os.Getenv("PORT")
 	if port == "" {
