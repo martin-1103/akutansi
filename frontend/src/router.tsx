@@ -18,6 +18,8 @@ import CategorizationPage from "@/features/categorization/CategorizationPage"
 import ReportsPage from "@/features/reports/ReportsPage"
 import LabaRugiPage from "@/features/reports/LabaRugiPage"
 import NeracaPage from "@/features/reports/NeracaPage"
+import ArusKasPage from "@/features/reports/ArusKasPage"
+import TrialBalancePage from "@/features/reports/TrialBalancePage"
 import ReconciliationPage from "@/features/reconciliation/ReconciliationPage"
 import ReconciliationSession from "@/features/reconciliation/ReconciliationSession"
 import PeriodClosePage from "@/features/period/PeriodClosePage"
@@ -77,6 +79,8 @@ export function AppRouter() {
           <Route path="reports" element={<ReportsPage />} />
           <Route path="reports/laba-rugi" element={<LabaRugiPage />} />
           <Route path="reports/neraca" element={<NeracaPage />} />
+          <Route path="reports/arus-kas" element={<ArusKasPage />} />
+          <Route path="reports/trial-balance" element={<TrialBalancePage />} />
           <Route path="reconciliation" element={<ReconciliationPage />} />
           <Route path="reconciliation/:id" element={<ReconciliationSession />} />
           <Route path="period-close" element={<PeriodClosePage />} />
